@@ -1,0 +1,40 @@
+# Zerops one-click import — Asterisk PBX (Asterisk 20 on Ubuntu 24.04).
+#
+# Use in the Zerops GUI: Project → Import a project (or "Add services") and
+# paste this file; or with the CLI: `zcli project project-import import.yml`.
+#
+# Zerops clones the repo named in `buildFromGit`, builds it per the repo's
+# zerops.yaml (`zeropsSetup: asterisk`), and starts the daemon.
+
+project:
+  name: asterisk
+  tags:
+    - asterisk
+    - pbx
+    - voip
+
+services:
+  - hostname: asterisk
+    type: ubuntu@24.04
+    enableSubdomainAccess: true
+    buildFromGit: https://github.com/fxck/recipe-asterisk
+    zeropsSetup: asterisk
+
+    # --- Optional: configure Asterisk via env, change with a RESTART (no redeploy).
+    # Paste a whole config file as a secret; helpers.sh writes it over the repo
+    # default on each container start. Unset = repo default stays in effect.
+    # envSecrets:
+    #   PJSIP_CONF: |
+    #     [transport-udp]
+    #     type=transport
+    #     protocol=udp
+    #     bind=0.0.0.0:5060
+    #     ... (full pjsip.conf)
+    #   EXTENSIONS_CONF: |
+    #     [demo]
+    #     exten => 600,1,Answer()
+    #     ... (full extensions.conf)
+    #   RTP_CONF: |
+    #     [general]
+    #     rtpstart=10000
+    #     rtpend=10099

@@ -1,0 +1,35 @@
+zerops:
+  - setup: asterisk
+    build:
+      base: ubuntu@24.04
+      os: ubuntu
+      # Self-deploy: ship the whole repo (config lives under ./etc/asterisk).
+      deployFiles:
+        - .
+    run:
+      base: ubuntu@24.04
+      os: ubuntu
+      # Install Asterisk once into the runtime base layer (cached).
+      prepareCommands:
+        - sudo apt-get update
+        - sudo DEBIAN_FRONTEND=noninteractive apt-get install -y asterisk
+      ports:
+        # SIP signalling. Reachable on the project VXLAN now; needs a
+        # dedicated public IPv4 (phase 2) to take real traffic from the internet.
+        - port: 5060
+          protocol: udp
+        - port: 5060
+          protocol: tcp
+        # Built-in HTTP / WebSocket interface (ARI + WebRTC SIP-over-WS).
+        # httpSupport routes the free *.zerops.app subdomain to it via the L7 LB.
+        - port: 8088
+          protocol: tcp
+          httpSupport: true
+      # Per-container-start: /run is tmpfs (reset each cycle) and our config
+      # overlay must land in /etc/asterisk before the daemon starts.
+      # Config rendering lives in utils/helpers.sh (repo defaults + optional
+      # per-file env overrides). Edit a config via env + restart, no redeploy.
+      initCommands:
+        - bash /var/www/utils/helpers.sh
+      # Foreground (-f) so Zerops supervises the daemon and survives cycles.
+      start: sudo /usr/sbin/asterisk -f
